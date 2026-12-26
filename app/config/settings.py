@@ -16,9 +16,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # Project root: finagent/
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_INVOICES_PATH = PROJECT_ROOT / "app" / "data" / "sample_invoices.json"
+DEFAULT_TRANSACTIONS_PATH = PROJECT_ROOT / "app" / "data" / "sample_transactions.json"
+DEFAULT_KNOWLEDGE_BASE_DIR = PROJECT_ROOT / "app" / "data" / "knowledge_base"
 DEFAULT_STORAGE_DIR = PROJECT_ROOT / "storage"
+DEFAULT_CHROMA_DIR = DEFAULT_STORAGE_DIR / "chroma_db"
+DEFAULT_CHECKPOINTS_DB = DEFAULT_STORAGE_DIR / "checkpoints.db"
+DEFAULT_TRACES_DIR = DEFAULT_STORAGE_DIR / "traces"
+DEFAULT_REPORTS_DIR = DEFAULT_STORAGE_DIR / "reports"
+DEFAULT_EVALS_DIR = DEFAULT_STORAGE_DIR / "evaluations"
 
 LLMProvider = Literal["groq", "ollama"]
+VectorStoreBackend = Literal["chroma", "pgvector"]
 
 
 class Settings(BaseSettings):
@@ -76,6 +84,10 @@ class Settings(BaseSettings):
         default=DEFAULT_INVOICES_PATH,
         description="Path to the fictional sample invoices JSON file.",
     )
+    transactions_data_path: Path = Field(
+        default=DEFAULT_TRANSACTIONS_PATH,
+        description="Path to the fictional sample bank transactions JSON file.",
+    )
     storage_dir: Path = Field(
         default=DEFAULT_STORAGE_DIR,
         description="Directory for local runtime storage (DBs, checkpoints, traces).",
@@ -83,6 +95,68 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = Field(
         default="INFO",
         description="Standard Python logging level.",
+    )
+
+    # RAG & Vector Store settings (Phase 3 — 100% local & free)
+    embedding_model: str = Field(
+        default="BAAI/bge-small-en-v1.5",
+        description="Local sentence-transformers model name for embeddings.",
+    )
+    vector_store_backend: VectorStoreBackend = Field(
+        default="chroma",
+        description='Vector DB backend: "chroma" (local) or "pgvector" (future extension).',
+    )
+    rag_knowledge_base_dir: Path = Field(
+        default=DEFAULT_KNOWLEDGE_BASE_DIR,
+        description="Directory containing PDF/TXT accounting policy documents.",
+    )
+    chroma_persist_dir: Path = Field(
+        default=DEFAULT_CHROMA_DIR,
+        description="Local directory for persistent ChromaDB storage.",
+    )
+    chroma_collection_name: str = Field(
+        default="finagent_knowledge_base",
+        description="ChromaDB collection name for accounting documents.",
+    )
+    rag_chunk_size: int = Field(
+        default=500,
+        ge=100,
+        le=4000,
+        description="Character chunk size for RecursiveCharacterTextSplitter.",
+    )
+    rag_chunk_overlap: int = Field(
+        default=80,
+        ge=0,
+        le=1000,
+        description="Character overlap between consecutive chunks.",
+    )
+    rag_top_k: int = Field(
+        default=4,
+        ge=1,
+        le=20,
+        description="Default number of top similar chunks retrieved per query.",
+    )
+    pgvector_connection_url: str | None = Field(
+        default=None,
+        description="Optional PostgreSQL + pgvector DSN for future production migration.",
+    )
+
+    # Workflow persistence, observability & evaluation storage (Phases 4–6)
+    checkpoints_db_path: Path = Field(
+        default=DEFAULT_CHECKPOINTS_DB,
+        description="SQLite database path for persistent LangGraph checkpoints.",
+    )
+    traces_dir: Path = Field(
+        default=DEFAULT_TRACES_DIR,
+        description="Directory for local JSONL execution traces.",
+    )
+    reports_dir: Path = Field(
+        default=DEFAULT_REPORTS_DIR,
+        description="Directory for saved reconciliation reports.",
+    )
+    evals_dir: Path = Field(
+        default=DEFAULT_EVALS_DIR,
+        description="Directory for saved evaluation suite reports.",
     )
 
     # Optional LangSmith settings (used in Phase 5; never required)

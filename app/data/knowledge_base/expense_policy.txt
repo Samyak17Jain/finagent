@@ -1,0 +1,18 @@
+# Corporate Expense & SaaS Renewal Policy (Fictional Demo)
+
+Document ID: POL-EXP-003
+Category: expense_policy
+Effective Date: 2026-03-01
+Owner: Procurement & Finance
+
+## 1. Software & SaaS Seat Renewals
+- Annual SaaS renewals require an active-seat audit 30 days prior to renewal.
+- If a vendor bills more seats than active licensed users, the invoice must be placed in `disputed` status and Procurement must request a revised invoice or credit note.
+
+## 2. Cloud Infrastructure & Data Subscriptions
+- Cloud hosting charges (such as Kubernetes clusters and managed databases) are tracked under category `Cloud Hosting` and reviewed monthly against budget alerts.
+- Third-party market data feeds require written business-owner sign-off every 12 months.
+
+## 3. Corporate Card Transactions
+- Every corporate card charge above USD 25.00 requires an itemized receipt and invoice reference within 10 business days of posting.
+- Unmatched card charges without supporting invoices (for example, unrecognized cloud merchant debits) must be investigated with the cardholder and flagged for potential fraud if unconfirmed after 5 business days.

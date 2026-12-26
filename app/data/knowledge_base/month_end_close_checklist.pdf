@@ -1,0 +1,55 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 1045 >>
+stream
+BT
+/F1 11 Tf
+50 750 Td
+15 TL
+(Month-End Financial Close Checklist \(Fictional Demo\)) Tj
+T* (Document ID: CHK-CLOSE-004) Tj
+T* (Category: month_end_close) Tj
+T* (Effective Date: 2026-01-15) Tj
+T* (Owner: Controller Office) Tj
+T* () Tj
+T* (Day 1-2: Accounts Payable Cutoff) Tj
+T* (- Verify all pending vendor invoices received before month-end are logged.) Tj
+T* (- Confirm invoices above USD 1,000.00 include a PO or SOW reference.) Tj
+T* (- Escalate disputed SaaS renewal invoices before locking AP sub-ledger.) Tj
+T* () Tj
+T* (Day 3-4: Bank Reconciliation & Variance Review) Tj
+T* (- Reconcile all operating bank accounts against ledger transactions.) Tj
+T* (- Investigate duplicate ACH/wire payments and short settlements over USD 100.00.) Tj
+T* (- Post approved wire fees of USD 100.00 or less to GL account 6120.) Tj
+T* () Tj
+T* (Day 5: Sign-Off & Audit Archive) Tj
+T* (- Require VP of Finance review if any unresolved discrepancy exceeds USD 500.00.) Tj
+T* (- Archive signed reconciliation reports and retain PDF copies for 7 years.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1408
+%%EOF

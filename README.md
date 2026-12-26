@@ -73,21 +73,28 @@ Every core component runs **free of charge** with no credit card or paid subscri
 finagent/
 ├── app/
 │   ├── __init__.py
-│   ├── main.py                      # CLI entry point (offline checks, demo, REPL)
+│   ├── cli.py                       # (Phase 7) Interactive terminal console
+│   ├── main.py                      # Unified CLI entry point (flags + REPL)
 │   ├── config/
 │   │   ├── __init__.py
 │   │   └── settings.py              # Pydantic Settings & provider switching
 │   ├── agents/
 │   │   ├── __init__.py
-│   │   └── financial_agent.py       # LangChain 1.x agent factory & runner
+│   │   ├── financial_agent.py       # LangChain 1.x agent factory & runner
+│   │   └── structured_extractor.py  # (Phase 2) LLM structured output helpers
+│   ├── schemas/
+│   │   ├── __init__.py
+│   │   └── financial.py             # (Phase 2) Pydantic Invoice, Transaction & ReconciliationResult
 │   ├── tools/
 │   │   ├── __init__.py
-│   │   ├── invoice_tools.py         # Read-only invoice lookup tools
-│   │   └── calculator_tools.py      # Deterministic Decimal arithmetic tool
+│   │   ├── invoice_tools.py         # Read-only validated invoice lookup tools
+│   │   ├── calculator_tools.py      # Deterministic Decimal arithmetic tool
+│   │   ├── reconciliation_tools.py  # (Phase 2) Deterministic reconciliation engine
+│   │   └── rag_tools.py             # (Phase 3) Knowledge-base search tool
 │   ├── rag/
 │   │   ├── __init__.py
-│   │   ├── ingestion.py             # (Phase 3) PDF/TXT loading & chunking
-│   │   ├── embeddings.py            # (Phase 3) Local sentence-transformers wrapper
+│   │   ├── ingestion.py             # (Phase 3) PDF/TXT loading, metadata & chunking
+│   │   ├── embeddings.py            # (Phase 3) Local BAAI/bge-small-en-v1.5 wrapper
 │   │   └── retrieval.py             # (Phase 3) ChromaDB retrieval & citations
 │   ├── workflows/
 │   │   ├── __init__.py
@@ -100,7 +107,8 @@ finagent/
 │   │   └── tracing.py               # (Phase 5) Local tracer + optional LangSmith
 │   └── data/
 │       ├── sample_invoices.json     # Fictional invoice dataset
-│       └── knowledge_base/          # (Phase 3) Sample accounting policy docs
+│       ├── sample_transactions.json # Fictional bank transaction dataset
+│       └── knowledge_base/          # (Phase 3) Sample accounting policies (TXT & PDF)
 ├── tests/
 │   └── test_phase1_tools.py         # Unit tests for Phase 1
 ├── storage/                         # Git-ignored runtime DBs, checkpoints & logs
@@ -116,13 +124,13 @@ finagent/
 
 | Phase | Scope | Status |
 |-------|-------|--------|
-| **Phase 1** | Basic LangChain 1.x tool-calling agent (`get_pending_invoices`, `get_all_invoices`, `calculate_total`, `get_invoice_by_id`), Groq + Ollama provider switch, `Decimal` math, unit tests | ✅ Complete (offline checks & 19/19 tests passing) |
-| **Phase 2** | Pydantic structured outputs: `Invoice`, `Transaction`, `ReconciliationResult` with strict validation & deterministic math | ⏳ Planned |
-| **Phase 3** | Complete local RAG pipeline: PDF/TXT ingestion, configurable chunking, local `sentence-transformers` embeddings, ChromaDB storage, metadata filtering, source-cited answers, sample accounting docs | ⏳ Planned |
-| **Phase 4** | Stateful LangGraph reconciliation workflow (`extract_transactions` → `retrieve_invoices` → `match_transactions` → `investigate_discrepancies` → `request_human_approval` → `generate_report`), conditional routing, persistent checkpointing, human-in-the-loop interrupts & resumption | ⏳ Planned |
-| **Phase 5** | Optional LangSmith integration + local JSON tracing (execution ID, input, model, tool calls/outputs, duration, errors, final output; secrets never logged) | ⏳ Planned |
-| **Phase 6** | Deterministic evaluation framework (test questions, expected answers, tool-selection correctness, calculation accuracy, retrieval relevance, task completion rate) | ⏳ Planned |
-| **Phase 7** | Full interactive CLI interface (Q&A, invoices, knowledge base search, reconciliation runs, pending approvals, live provider switching) | ⏳ Planned |
+| **Phase 1** | Basic LangChain 1.x tool-calling agent (`get_pending_invoices`, `get_all_invoices`, `calculate_total`, `get_invoice_by_id`), Groq + Ollama provider switch, `Decimal` math, unit tests | ✅ Verified |
+| **Phase 2** | Pydantic structured outputs: `Invoice`, `Transaction`, `ReconciliationResult`, `ReconciliationNarrative`, deterministic reconciliation engine, `with_structured_output()` extraction | ✅ Complete (offline checks & verified) |
+| **Phase 3** | Complete local RAG pipeline: PDF/TXT ingestion, configurable chunking, local `BAAI/bge-small-en-v1.5` embeddings, persistent ChromaDB (`pgvector`-ready), metadata filtering, source-cited answers, sample accounting docs | ✅ Complete (indexed & verified) |
+| **Phase 4** | Stateful LangGraph reconciliation workflow (`extract_transactions` → `retrieve_invoices` → `match_transactions` → `investigate_discrepancies` → `request_human_approval` → `generate_report`), conditional routing, persistent SQLite checkpointing, `interrupt()` / `Command(resume=...)` | ✅ Complete (verified end-to-end) |
+| **Phase 5** | Optional LangSmith integration + local secret-redacting JSONL tracer (execution ID, input, model, tool calls/outputs, duration, errors, final output) | ✅ Complete (verified) |
+| **Phase 6** | Deterministic evaluation framework (`tool_selection`, `calculation_accuracy`, `retrieval_relevance`, `task_completion`) with saved JSON reports | ✅ Complete (15/15 — 100%) |
+| **Phase 7** | Full interactive CLI interface (Q&A, invoices, knowledge base search/ask, reconciliation runs, pending approvals, live provider switching, evals, traces) | ✅ Complete (48/48 tests passing) |
 
 ---
 
@@ -184,7 +192,41 @@ Edit `.env` and configure your provider:
 # Temporarily switch provider for one run
 .\venv\Scripts\python.exe -m app.main --provider ollama --query "Show details for INV-1002"
 
-# Interactive mode
+# Verify Phase 2 schemas & deterministic reconciliation offline
+.\venv\Scripts\python.exe -m app.main --check-phase2
+
+# Run live Phase 2 structured extraction from raw bank memo text
+.\venv\Scripts\python.exe -m app.main --extract "Paid BrightPath Legal LLP $875.20 on 2026-12-24 for INV-1003 via wire (ref TXN-9001)."
+
+# Run live Phase 2 reconciliation with validated LLM executive narrative
+.\venv\Scripts\python.exe -m app.main --reconcile
+
+# Index sample accounting docs (PDF & TXT) into local ChromaDB
+.\venv\Scripts\python.exe -m app.main --ingest-rag --reset-rag
+
+# Search knowledge base locally (with optional metadata category filter)
+.\venv\Scripts\python.exe -m app.main --search-rag "Who approves invoices above 2500?"
+.\venv\Scripts\python.exe -m app.main --search-rag "wire fee GL account" --category reconciliation
+
+# Ask a policy question with source citations (uses configured LLM)
+.\venv\Scripts\python.exe -m app.main --ask-rag "What happens if a wire settlement is short by USD 50?"
+
+# Start persistent LangGraph reconciliation workflow (pauses on discrepancies)
+.\venv\Scripts\python.exe -m app.main --workflow-start --thread-id demo-01
+
+# Review workflows paused for human approval
+.\venv\Scripts\python.exe -m app.main --workflow-pending
+
+# Approve/reject/escalate and resume the checkpointed workflow
+.\venv\Scripts\python.exe -m app.main --workflow-resume demo-01 --decision approve --reviewer your_name
+
+# Run the deterministic evaluation suite (includes local ChromaDB retrieval)
+.\venv\Scripts\python.exe -m app.main --evaluate
+
+# View recent secret-safe local JSONL execution traces
+.\venv\Scripts\python.exe -m app.main --traces 10
+
+# Launch the full interactive console (Phase 7)
 .\venv\Scripts\python.exe -m app.main
 ```
 

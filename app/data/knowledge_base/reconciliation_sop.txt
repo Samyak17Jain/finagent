@@ -1,0 +1,24 @@
+# Bank Reconciliation & Discrepancy Resolution SOP (Fictional Demo)
+
+Document ID: SOP-REC-002
+Category: reconciliation
+Effective Date: 2026-02-01
+Owner: Controller's Office
+
+## 1. Reconciliation Schedule
+- High-volume operating bank accounts are reconciled weekly and formally closed on the 5th business day of the following month.
+- All matches, mismatches, duplicates, and unmatched items must be recorded with exact two-decimal precision using deterministic rounding (ROUND_HALF_UP).
+
+## 2. Classification Rules
+- **matched**: Transaction amount equals the billed invoice amount exactly (difference = 0.00).
+- **amount_mismatch**: Transaction references a valid invoice, but the settled amount differs from the billed amount (for example, bank wire fees, short payments, or partial payments).
+- **duplicate**: Two or more transactions reference the same invoice ID; only the first transaction is paired to the invoice, and subsequent ones are flagged as duplicates.
+- **unmatched_invoice**: An open invoice has no corresponding bank transaction yet.
+- **unmatched_transaction**: A bank debit or credit has no valid matching invoice in the system.
+
+## 3. Handling Short Payments & Wire Fees
+- If a wire settlement is short by USD 100.00 or less due to intermediary bank fees, request a bank advice slip before recording the fee in GL account 6120 (Bank Service Charges).
+- If a payment discrepancy exceeds USD 100.00, escalate to the Finance Manager and contact the vendor to confirm whether the balance remains open.
+
+## 4. Human-in-the-Loop Escalation
+Automated agents are strictly read-only for financial ledgers. Whenever a reconciliation run reports `discrepancy_count > 0`, the workflow must pause for human approval before posting journal entries, requesting refunds, or marking invoices settled.

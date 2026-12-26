@@ -1,0 +1,52 @@
+[
+  {
+    "transaction_id": "TXN-2001",
+    "date": "2026-11-12",
+    "counterparty": "Apex Office Supplies",
+    "description": "ACH payment for INV-1004 office supplies",
+    "amount": "142.30",
+    "currency": "USD",
+    "transaction_type": "debit",
+    "reference_invoice_id": "INV-1004"
+  },
+  {
+    "transaction_id": "TXN-2002",
+    "date": "2026-11-13",
+    "counterparty": "Apex Office Supplies",
+    "description": "DUPLICATE ACH batch retry for INV-1004",
+    "amount": "142.30",
+    "currency": "USD",
+    "transaction_type": "debit",
+    "reference_invoice_id": "INV-1004"
+  },
+  {
+    "transaction_id": "TXN-2003",
+    "date": "2026-11-28",
+    "counterparty": "Meridian Security Group",
+    "description": "Wire settlement for INV-1005 annual audit",
+    "amount": "2200.00",
+    "currency": "USD",
+    "transaction_type": "debit",
+    "reference_invoice_id": "INV-1005"
+  },
+  {
+    "transaction_id": "TXN-2004",
+    "date": "2026-12-22",
+    "counterparty": "Northwind Logistics Corp",
+    "description": "Partial wire payment for INV-1002 freight (short USD 50.00 bank fee deduction)",
+    "amount": "3350.75",
+    "currency": "USD",
+    "transaction_type": "debit",
+    "reference_invoice_id": "INV-1002"
+  },
+  {
+    "transaction_id": "TXN-2005",
+    "date": "2026-12-23",
+    "counterparty": "Unknown Cloud Merchant",
+    "description": "Card charge without matching invoice reference",
+    "amount": "89.99",
+    "currency": "USD",
+    "transaction_type": "debit",
+    "reference_invoice_id": null
+  }
+]

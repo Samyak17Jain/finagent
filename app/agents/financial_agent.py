@@ -8,6 +8,8 @@ Supports switching between:
 from __future__ import annotations
 
 import logging
+import time
+import uuid
 from typing import Any
 
 from langchain.agents import create_agent
@@ -16,6 +18,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from langchain_core.tools import BaseTool
 
 from app.config.settings import LLMProvider, Settings, get_settings
+from app.observability.tracing import LocalTracer, TraceRecord
 from app.tools.calculator_tools import calculate_total
 from app.tools.invoice_tools import (
     get_all_invoices,
@@ -142,41 +145,83 @@ def _extract_tool_trace(messages: list[Any]) -> list[dict[str, Any]]:
     return ordered_calls
 
 
-def run_agent_query(agent: Any, query: str) -> dict[str, Any]:
+def run_agent_query(
+    agent: Any,
+    query: str,
+    *,
+    provider: str | None = None,
+    model_used: str | None = None,
+    tracer: LocalTracer | None = None,
+    enable_tracing: bool = True,
+) -> dict[str, Any]:
     """Execute a natural-language query against the compiled FinAgent graph.
 
+    Records a secret-safe local JSONL trace entry automatically when tracing is
+    enabled.
+
     Returns:
-        Dictionary containing ``answer``, ``tool_calls``, and ``error`` (if any).
+        Dictionary containing ``execution_id``, ``answer``, ``tool_calls``, and
+        ``error`` (if any).
     """
+    cfg = get_settings()
+    execution_id = uuid.uuid4().hex
+    active_provider = provider or cfg.llm_provider
+    active_model = model_used or cfg.active_model_name()
+    started = time.perf_counter()
+
     if not query or not query.strip():
         return {
+            "execution_id": execution_id,
             "answer": "Please enter a non-empty financial question.",
             "tool_calls": [],
             "error": "empty_query",
         }
 
+    error_msg: str | None = None
+    tool_calls: list[dict[str, Any]] = []
+    final_content = ""
+
     try:
         result = agent.invoke({"messages": [{"role": "user", "content": query.strip()}]})
+        messages = result.get("messages", [])
+        if messages:
+            last_msg = messages[-1]
+            content = getattr(last_msg, "content", "")
+            final_content = content if isinstance(content, str) else str(content)
+        tool_calls = _extract_tool_trace(messages)
     except Exception as exc:
         logger.exception("Agent execution failed for query=%r", query)
-        return {
-            "answer": (
-                "An error occurred while running the agent. "
-                f"Details: {type(exc).__name__}: {exc}"
-            ),
-            "tool_calls": [],
-            "error": f"{type(exc).__name__}: {exc}",
-        }
+        error_msg = f"{type(exc).__name__}: {exc}"
+        final_content = (
+            "An error occurred while running the agent. "
+            f"Details: {error_msg}"
+        )
 
-    messages = result.get("messages", [])
-    final_content = ""
-    if messages:
-        last_msg = messages[-1]
-        content = getattr(last_msg, "content", "")
-        final_content = content if isinstance(content, str) else str(content)
+    duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
+    if enable_tracing:
+        active_tracer = tracer or LocalTracer(settings=cfg)
+        try:
+            active_tracer.record(
+                TraceRecord(
+                    execution_id=execution_id,
+                    component="financial_agent",
+                    agent_input=query.strip(),
+                    provider=active_provider,
+                    model_used=active_model,
+                    tool_calls=[{"name": tc["name"], "args": tc["args"]} for tc in tool_calls],
+                    tool_outputs=[tc["output"] for tc in tool_calls],
+                    duration_ms=duration_ms,
+                    errors=[error_msg] if error_msg else [],
+                    final_output=final_content,
+                )
+            )
+        except Exception as trace_exc:
+            logger.warning("Failed to write local trace %s: %s", execution_id, trace_exc)
 
     return {
+        "execution_id": execution_id,
         "answer": final_content,
-        "tool_calls": _extract_tool_trace(messages),
-        "error": None,
+        "tool_calls": tool_calls,
+        "duration_ms": duration_ms,
+        "error": error_msg,
     }

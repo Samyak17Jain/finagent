@@ -13,16 +13,18 @@ from pathlib import Path
 from typing import Any
 
 from langchain_core.tools import tool
+from pydantic import ValidationError
 
 from app.config.settings import get_settings
+from app.schemas.financial import Invoice
 
 logger = logging.getLogger(__name__)
 
 _INVOICE_ID_PATTERN = re.compile(r"^[A-Z]{2,10}-\d{1,10}$")
 
 
-def _load_invoices(data_path: Path | None = None) -> list[dict[str, Any]]:
-    """Load fictional invoice records from JSON with clear error handling."""
+def load_validated_invoices(data_path: Path | None = None) -> list[Invoice]:
+    """Load and Pydantic-validate fictional invoice records from JSON."""
     path = data_path or get_settings().invoices_data_path
     if not path.exists():
         raise FileNotFoundError(f"Invoice dataset not found at: {path}")
@@ -32,7 +34,13 @@ def _load_invoices(data_path: Path | None = None) -> list[dict[str, Any]]:
 
     if not isinstance(data, list):
         raise ValueError(f"Expected a JSON list of invoices in {path}, got {type(data).__name__}.")
-    return data
+
+    return [Invoice.model_validate(item) for item in data]
+
+
+def _load_invoices(data_path: Path | None = None) -> list[dict[str, Any]]:
+    """Load validated invoices serialized as JSON-safe dictionaries."""
+    return [inv.model_dump(mode="json") for inv in load_validated_invoices(data_path)]
 
 
 @tool
@@ -46,7 +54,7 @@ def get_all_invoices() -> dict[str, Any]:
     logger.info("Tool invoked: get_all_invoices()")
     try:
         invoices = _load_invoices()
-    except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
+    except (FileNotFoundError, json.JSONDecodeError, ValueError, ValidationError) as exc:
         logger.error("Failed to load invoices: %s", exc)
         return {"error": f"Unable to load invoice dataset: {exc}"}
 
@@ -72,7 +80,7 @@ def get_pending_invoices() -> dict[str, Any]:
     logger.info("Tool invoked: get_pending_invoices()")
     try:
         invoices = _load_invoices()
-    except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
+    except (FileNotFoundError, json.JSONDecodeError, ValueError, ValidationError) as exc:
         logger.error("Failed to load invoices: %s", exc)
         return {"error": f"Unable to load invoice dataset: {exc}"}
 
@@ -117,7 +125,7 @@ def get_invoice_by_id(invoice_id: str) -> dict[str, Any]:
 
     try:
         invoices = _load_invoices()
-    except (FileNotFoundError, json.JSONDecodeError, ValueError) as exc:
+    except (FileNotFoundError, json.JSONDecodeError, ValueError, ValidationError) as exc:
         logger.error("Failed to load invoices: %s", exc)
         return {"found": False, "error": f"Unable to load invoice dataset: {exc}"}
 
