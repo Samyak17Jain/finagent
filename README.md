@@ -73,7 +73,7 @@ Every core component runs **free of charge** with no credit card or paid subscri
 finagent/
 ├── app/
 │   ├── __init__.py
-│   ├── cli.py                       # (Phase 7) Interactive terminal console
+│   ├── cli.py                       # Interactive terminal console
 │   ├── main.py                      # Unified CLI entry point (flags + REPL)
 │   ├── config/
 │   │   ├── __init__.py
@@ -81,36 +81,39 @@ finagent/
 │   ├── agents/
 │   │   ├── __init__.py
 │   │   ├── financial_agent.py       # LangChain 1.x agent factory & runner
-│   │   └── structured_extractor.py  # (Phase 2) LLM structured output helpers
+│   │   └── structured_extractor.py  # LLM structured output helpers
 │   ├── schemas/
 │   │   ├── __init__.py
-│   │   └── financial.py             # (Phase 2) Pydantic Invoice, Transaction & ReconciliationResult
+│   │   └── financial.py             # Pydantic Invoice, Transaction & ReconciliationResult
 │   ├── tools/
 │   │   ├── __init__.py
 │   │   ├── invoice_tools.py         # Read-only validated invoice lookup tools
 │   │   ├── calculator_tools.py      # Deterministic Decimal arithmetic tool
-│   │   ├── reconciliation_tools.py  # (Phase 2) Deterministic reconciliation engine
-│   │   └── rag_tools.py             # (Phase 3) Knowledge-base search tool
+│   │   ├── reconciliation_tools.py  # Deterministic reconciliation engine
+│   │   └── rag_tools.py             # Knowledge-base search tool
 │   ├── rag/
 │   │   ├── __init__.py
-│   │   ├── ingestion.py             # (Phase 3) PDF/TXT loading, metadata & chunking
-│   │   ├── embeddings.py            # (Phase 3) Local BAAI/bge-small-en-v1.5 wrapper
-│   │   └── retrieval.py             # (Phase 3) ChromaDB retrieval & citations
+│   │   ├── ingestion.py             # PDF/TXT loading, metadata & chunking
+│   │   ├── embeddings.py            # Local BAAI/bge-small-en-v1.5 wrapper
+│   │   └── retrieval.py             # ChromaDB retrieval & citations
 │   ├── workflows/
 │   │   ├── __init__.py
-│   │   └── reconciliation_graph.py  # (Phase 4) Stateful LangGraph workflow
+│   │   └── reconciliation_graph.py  # Stateful LangGraph workflow
 │   ├── evaluation/
 │   │   ├── __init__.py
-│   │   └── evaluator.py             # (Phase 6) Deterministic eval suite
+│   │   └── evaluator.py             # Deterministic eval suite
 │   ├── observability/
 │   │   ├── __init__.py
-│   │   └── tracing.py               # (Phase 5) Local tracer + optional LangSmith
+│   │   └── tracing.py               # Local tracer + optional LangSmith
 │   └── data/
 │       ├── sample_invoices.json     # Fictional invoice dataset
 │       ├── sample_transactions.json # Fictional bank transaction dataset
-│       └── knowledge_base/          # (Phase 3) Sample accounting policies (TXT & PDF)
+│       └── knowledge_base/          # Sample accounting policies (TXT & PDF)
 ├── tests/
-│   └── test_phase1_tools.py         # Unit tests for Phase 1
+│   ├── test_phase1_tools.py         # Phase 1 tools & agent helper tests
+│   ├── test_phase2_schemas.py       # Phase 2 Pydantic schemas & reconciliation tests
+│   ├── test_phase3_rag.py           # Phase 3 RAG ingestion & ChromaDB tests
+│   └── test_phases_4_to_7.py        # Phases 4–7 LangGraph, tracing, eval & CLI tests
 ├── storage/                         # Git-ignored runtime DBs, checkpoints & logs
 ├── .env.example                     # Safe environment variable template
 ├── .gitignore
@@ -147,7 +150,7 @@ finagent/
 
 ---
 
-## Quick Start (Current: Phase 1)
+## Quick Start
 
 ### Prerequisites
 - Python 3.11+
@@ -230,7 +233,7 @@ Edit `.env` and configure your provider:
 .\venv\Scripts\python.exe -m app.main
 ```
 
-### Phase 1 Tools
+### Available Tools
 
 | Tool | Description |
 |------|-------------|
@@ -238,6 +241,8 @@ Edit `.env` and configure your provider:
 | `get_all_invoices()` | Returns all invoices with summary counts grouped by status |
 | `calculate_total(amounts)` | Exact `Decimal` summation with `ROUND_HALF_UP` and strict input validation |
 | `get_invoice_by_id(invoice_id)` | Case-insensitive lookup with regex format validation and clear not-found errors |
+| `reconcile_invoices_and_transactions()` | Deterministic invoice-to-transaction matching returning validated `ReconciliationResult` |
+| `search_knowledge_base(query, category)` | Similarity search over indexed accounting policy documents with optional metadata filtering |
 
 ---
 
